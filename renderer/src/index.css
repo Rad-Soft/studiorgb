@@ -1,0 +1,109 @@
+﻿@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  StudioRGB design system — "Instrument"
+  A precise control surface: neutral near-black, 1px hairline borders that define every region,
+  tight 6px corners, mono uppercase labels with section numbers. No glows, no gradients, no glass.
+  The only saturated colour on screen comes from the lights themselves; the UI stays monochrome.
+*/
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: "Geist Variable", "Segoe UI Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", "Cascadia Code", monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --radius-4xl: 999px;
+}
+
+:root,
+.dark {
+  --background: #0a0a0a;
+  --panel: #0f0f0f;            /* region fill */
+  --card: #0f0f0f;
+  --card-foreground: #ededed;
+  --popover: #141414;
+  --popover-foreground: #ededed;
+  --foreground: #ededed;
+  --primary: #ededed;          /* primary actions are white-on-black */
+  --primary-foreground: #0a0a0a;
+  --secondary: #171717;
+  --secondary-foreground: #ededed;
+  --muted: #171717;
+  --muted-foreground: #8b8b8b;
+  --accent: #1c1c1c;
+  --accent-foreground: #ededed;
+  --destructive: #ff5c5c;
+  --success: #4ade80;
+  --warning: #f5b544;
+  --border: #222222;
+  --border-strong: #333333;
+  --input: #262626;
+  --ring: #ededed55;
+  --radius: 6px;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { @apply font-sans; color-scheme: dark; }
+  body { @apply bg-background text-foreground antialiased; font-feature-settings: "ss01"; }
+  ::selection { background: #ededed33; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #262626; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #333; }
+}
+
+/* react-colorful, restyled to the Instrument look: square-ish surfaces, thin white ring handles */
+.studio-picker .react-colorful { width: 100%; height: 190px; gap: 10px; }
+.studio-picker .react-colorful__saturation { border-radius: 4px; border-bottom: 0; box-shadow: inset 0 0 0 1px #ffffff14; }
+.studio-picker .react-colorful__hue { height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px #ffffff14; }
+.studio-picker .react-colorful__last-control { border-radius: 3px; }
+.studio-picker .react-colorful__pointer { width: 16px; height: 16px; border: 2px solid #fff; box-shadow: 0 0 0 1px #0008, 0 2px 6px #0009; }
+.studio-picker .react-colorful__hue-pointer { width: 8px; height: 16px; border-radius: 2px; }
+
+@layer utilities {
+  /* mono, uppercase micro-label — used for section headers and table headings */
+  .label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .drag { -webkit-app-region: drag; }
+  .no-drag { -webkit-app-region: no-drag; }
+  /* a bordered region with a header row */
+  .region { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+  .region-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  /* corner ticks — the signature detail: small L marks on a framed element */
+  .ticks { position: relative; }
+  .ticks::before, .ticks::after { content: ""; position: absolute; width: 8px; height: 8px; border-color: var(--border-strong); pointer-events: none; }
+  .ticks::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; border-color: #ededed66; }
+  .ticks::after { bottom: -1px; right: -1px; border-bottom: 1px solid; border-right: 1px solid; border-color: #ededed66; }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  The Kraken Elite LCD face (640x640). Rendered off-screen by kraken-screen.js and uploaded to the cooler,
+  and embedded in the app's Kraken tab as a preview. Everything it shows comes from setState().
+-->
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; width: 640px; height: 640px; background: #000; overflow: hidden; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; }
+  .disc { position: absolute; inset: 70px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--c1) 14%, #000) 0%, #000 68%); }
+  svg.ring { position: absolute; inset: 0; width: 640px; height: 640px; transform: rotate(-90deg); }
+  .track { stroke: #16161d; }
+  .arc { stroke: url(#grad); stroke-linecap: round; filter: drop-shadow(0 0 10px var(--c1)); }
+  /* logo: tinted (custom monochrome logos) or shown as-is (default mark) */
+  .logo { position: absolute; left: 50%; top: 44%; width: 230px; height: 230px; transform: translate(-50%, -50%); }
+  .logo.tint { background: linear-gradient(135deg, var(--c1), var(--c2));
+    -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat;
+    filter: drop-shadow(0 0 18px var(--c1)) drop-shadow(0 0 40px color-mix(in srgb, var(--c1) 50%, transparent)); }
+  .logo.plain { background: var(--logo) center / contain no-repeat; width: 200px; height: 200px; }
+  .time { position: absolute; left: 0; right: 0; top: 66%; text-align: center; }
+  .time b { font-size: 64px; font-weight: 600; letter-spacing: -1px; }
+  .time b small { font-size: 34px; font-weight: 400; color: #9a9aae; }
+  .time span { display: block; margin-top: -4px; font-size: 20px; letter-spacing: 4px; color: #6f6f85; text-transform: uppercase; }
+</style>
+</head>
+<body>
+  <div class="disc"></div>
+  <svg class="ring" viewBox="0 0 640 640">
+    <defs><linearGradient id="grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" id="s1" /><stop offset="1" id="s2" /></linearGradient></defs>
+    <circle class="track" cx="320" cy="320" r="296" fill="none" stroke-width="14" />
+    <circle class="arc" id="arc" cx="320" cy="320" r="296" fill="none" stroke-width="14" pathLength="100" stroke-dasharray="0 100" />
+  </svg>
+  <div class="logo plain" id="logo"></div>
+  <div class="time"><b id="t">--:--</b><span id="d"></span></div>
+<script>
+  const DEFAULT_LOGO = "art/mark.png";
+  // { c1, c2, time, ampm, date, hourPct, logo?: url, tint?: bool }
+  window.setState = ({ c1, c2, time, ampm, date, hourPct, logo, tint }) => {
+    const root = document.documentElement.style;
+    root.setProperty("--c1", c1);
+    root.setProperty("--c2", c2);
+    root.setProperty("--logo", `url("${logo || DEFAULT_LOGO}")`);
+    document.getElementById("logo").className = "logo " + (logo && tint !== false ? "tint" : "plain");
+    document.getElementById("s1").setAttribute("stop-color", c1);
+    document.getElementById("s2").setAttribute("stop-color", c2);
+    document.getElementById("t").innerHTML = `${time}<small> ${ampm}</small>`;
+    document.getElementById("d").textContent = date;
+    document.getElementById("arc").setAttribute("stroke-dasharray", `${Math.max(1.5, hourPct)} 100`);
+  };
+  setState({ c1: "#22d3ee", c2: "#8b5cf6", time: "9:41", ampm: "PM", date: "Sat · Dec 5", hourPct: 68 });
+</script>
+</body>
+</html>

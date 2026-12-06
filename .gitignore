@@ -1,0 +1,18 @@
+node_modules/
+renderer/node_modules/
+renderer/dist/
+release/
+release-dist/
+
+# local machine state (boot-setup backup is needed for `setup-autostart.ps1 -Undo`)
+tools/autostart-backup.json
+*.log
+
+# original generated artwork (the app ships optimised copies in renderer/public/art)
+/art/
+
+# editor / agent config
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db

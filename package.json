@@ -1,0 +1,79 @@
+{
+    "name":  "studiorgb",
+    "version":  "1.0.0",
+    "main":  "main.js",
+    "scripts":  {
+                    "start":  "electron .",
+                    "postinstall":  "patch-package",
+                    "build:ui":  "npm --prefix renderer run build",
+                    "dev":  "npm run build:ui \u0026\u0026 electron .",
+                    "dist":  "npm run build:ui \u0026\u0026 electron-builder --win nsis"
+                },
+    "keywords":  [
+                     "rgb",
+                     "openrgb",
+                     "lighting",
+                     "electron",
+                     "nzxt",
+                     "kraken",
+                     "via",
+                     "qmk",
+                     "logitech",
+                     "lian-li"
+                 ],
+    "author":  "Rad-Soft",
+    "license":  "MIT",
+    "description":  "One app for all the RGB in your PC - OpenRGB, VIA, Logitech HID++, Lian Li and NZXT Kraken screens",
+    "dependencies":  {
+                         "node-hid":  "^3.4.0",
+                         "openrgb-sdk":  "^0.6.0",
+                         "usb":  "^3.3.1"
+                     },
+    "devDependencies":  {
+                            "electron":  "^45.6.1",
+                            "electron-builder":  "^26.18.0",
+                            "patch-package":  "^8.0.1"
+                        },
+    "build":  {
+                  "appId":  "com.studiorgb.app",
+                  "productName":  "StudioRGB",
+                  "npmRebuild":  false,
+                  "directories":  {
+                                      "buildResources":  "build",
+                                      "output":  "release"
+                                  },
+                  "files":  [
+                                "main.js",
+                                "preload.js",
+                                "engine.js",
+                                "presets.js",
+                                "capabilities.js",
+                                "kraken-screen.js",
+                                "backends/**",
+                                "renderer/dist/**",
+                                "renderer/public/art/icon.png",
+                                "package.json",
+                                "!**/*.map"
+                            ],
+                  "asarUnpack":  [
+                                     "**/node_modules/node-hid/**",
+                                     "**/node_modules/usb/**"
+                                 ],
+                  "win":  {
+                              "target":  [
+                                             "nsis"
+                                         ],
+                              "icon":  "build/icon.ico"
+                          },
+                  "nsis":  {
+                               "installerIcon":  "build/icon.ico",
+                               "shortcutName":  "StudioRGB",
+                               "createDesktopShortcut":  true,
+                               "uninstallerIcon":  "build/icon.ico",
+                               "createStartMenuShortcut":  true,
+                               "runAfterFinish":  true,
+                               "oneClick":  false,
+                               "allowToChangeInstallationDirectory":  true
+                           }
+              }
+}
