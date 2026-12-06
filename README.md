@@ -44,7 +44,7 @@ Wireless and single-zone devices work but simplify some effects — the app tell
 
 ## Install
 
-Download the installer from Releases, or build it yourself:
+Download the installer from [Releases](https://github.com/Rad-Soft/studiorgb/releases) (see the [code signing policy](#code-signing-policy)), or build it yourself:
 
 ```sh
 npm install
@@ -94,6 +94,18 @@ A backend is a class with `connect()`, `devices[]` (`{ id, backend, name, type, 
 - Preset artwork and the app icon were generated for this project.
 
 StudioRGB is not affiliated with NZXT, Lian Li, Logitech, Corsair, ASUS, MSI or the OpenRGB project. Product names are trademarks of their owners.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Release installers are built from this repository by [GitHub Actions](.github/workflows/release.yml) on GitHub-hosted runners, then signed through SignPath.
+- **Committers and reviewers:** [members of the Rad-Soft organization](https://github.com/orgs/Rad-Soft/people). Changes from anyone else are reviewed through pull requests before merging.
+- **Approvers:** [Rad-Soft organization owners](https://github.com/orgs/Rad-Soft/people?query=role%3Aowner). Every signing request is approved manually.
+
+### Privacy
+
+StudioRGB does not send any information to other networked systems unless specifically requested by the user or the person installing or operating it. It only talks to programs on your own PC (the OpenRGB SDK server and, if installed, the Lian Li L-Connect service) and to USB devices.
 
 ## License
 

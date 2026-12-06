@@ -1,0 +1,103 @@
+# Builds the Windows installer, has it code-signed by SignPath (certificate by SignPath Foundation),
+# and publishes it as a GitHub release.
+#
+# Trigger: push a tag that matches package.json's version, e.g.
+#   npm version 1.0.1 && git push --follow-tags
+#
+# Needs (see docs/SIGNING.md):
+#   secret    SIGNPATH_API_TOKEN          token of a SignPath user with submitter rights
+#   variable  SIGNPATH_ORGANIZATION_ID    your SignPath organization id
+#   variable  SIGNPATH_PROJECT_SLUG       optional, defaults to "studiorgb"
+#   variable  SIGNPATH_POLICY_SLUG        optional, defaults to "release-signing"
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the GitHub release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            renderer/package-lock.json
+
+      - name: Read version and check it matches the tag
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ("v$v" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} doesn't match package.json version $v" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix renderer
+
+      - name: Build UI and installer
+        run: |
+          npm run build:ui
+          npx electron-builder --win nsis --publish never
+
+      - name: Stage unsigned installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force unsigned | Out-Null
+          Copy-Item "release/StudioRGB Setup ${{ steps.ver.outputs.version }}.exe" "unsigned/StudioRGB-Setup-${{ steps.ver.outputs.version }}.exe"
+
+      - name: Upload unsigned installer
+        id: upload-unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer
+          path: unsigned/StudioRGB-Setup-${{ steps.ver.outputs.version }}.exe
+          if-no-files-found: error
+
+      # SignPath requires a team member to approve each release in the SignPath web app before it signs.
+      - name: Sign with SignPath
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'studiorgb' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 14400 # up to 4 h to approve the request
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(steps.ver.outputs.version) }}
+
+      - name: Verify signature
+        shell: pwsh
+        run: |
+          $f = Get-Item "signed/StudioRGB-Setup-${{ steps.ver.outputs.version }}.exe"
+          $s = Get-AuthenticodeSignature $f.FullName
+          "Signature: $($s.Status) — $($s.SignerCertificate.Subject)"
+          if ($s.Status -ne 'Valid') { throw "Installer signature is $($s.Status)" }
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $file = "signed/StudioRGB-Setup-${{ steps.ver.outputs.version }}.exe"
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $file --clobber
+          } else {
+            gh release create $tag $file --title "StudioRGB ${{ steps.ver.outputs.version }}" --generate-notes
+          }
