@@ -15,7 +15,7 @@ class OpenRGBBackend {
     this.devices = []; // { id, index, name, type, ledCount, modes, directIndex }
     this.status = "disconnected";
     this.error = null;
-    this.customModeSet = new Set();
+    this.customModeSet = new Map(); // device index -> when Direct mode was last asserted
     this.wantsSettings = true; // engine passes device settings to write()
   }
 
@@ -46,7 +46,9 @@ class OpenRGBBackend {
       const ledCount = d.leds.length;
       if (!ledCount) continue;
       list.push({
-        id: `orgb:${i}:${d.name}`,
+        // Stable id: name + serial (or bus location). OpenRGB's list index changes whenever a device appears or
+        // disappears, so it must not be part of the id — otherwise settings jump to the wrong device.
+        id: `orgb:${d.name}:${d.serial || d.location}`,
         index: i,
         backend: "openrgb",
         name: d.name,
@@ -100,17 +102,22 @@ class OpenRGBBackend {
       if (dev.hwStaticId != null && s && (s.effect === "static" || s.effect === "off")) {
         const c = colors[0];
         const key = `${c.r | 0},${c.g | 0},${c.b | 0}`;
-        if (dev.hwStaticKey !== key) {
+        // send on change, and re-assert every 10 s in case G HUB (or anything else) repainted it
+        if (dev.hwStaticKey !== key || Date.now() - (dev.hwStaticT || 0) > 10000) {
           dev.hwStaticKey = key;
+          dev.hwStaticT = Date.now();
           this.customModeSet.delete(dev.index);
           this.client.updateMode(dev.index, { id: dev.hwStaticId, colors: [{ red: c.r | 0, green: c.g | 0, blue: c.b | 0 }] }).catch(() => {});
         }
         return;
       }
       dev.hwStaticKey = null;
-      if (!this.customModeSet.has(dev.index)) {
+      // Re-assert Direct mode every few seconds: other software (G HUB, vendor apps, a hardware-mode change)
+      // can switch the device away, and then per-LED updates are silently ignored.
+      const last = this.customModeSet.get?.(dev.index) ?? 0;
+      if (Date.now() - last > 5000) {
         this.client.setCustomMode(dev.index);
-        this.customModeSet.add(dev.index);
+        this.customModeSet.set(dev.index, Date.now());
       }
       const out = colors.length === dev.ledCount
         ? colors

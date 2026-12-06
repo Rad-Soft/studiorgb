@@ -110,7 +110,8 @@ class Engine {
           const prev = this.lastStatic.get(dev.id);
           // Mice/headsets (wireless, and G HUB may also touch them): send only when the setting changes,
           // so a periodic refresh can't fight another app and cause flashing.
-          const refreshMs = dev.type === "mouse" || dev.type === "headset" ? Infinity : 1000;
+          // (every 10 s for them — enough to win back the device if G HUB repaints it, rare enough not to flicker)
+          const refreshMs = dev.type === "mouse" || dev.type === "headset" ? 10000 : 1000;
           if (prev && prev.key === key && Date.now() - prev.t < refreshMs) continue;
           this.lastStatic.set(dev.id, { key, t: Date.now() });
         } else {

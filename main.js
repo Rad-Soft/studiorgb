@@ -68,8 +68,41 @@ function snapshot() {
 
 const push = () => win?.webContents.send("state", snapshot());
 
+// Settings saved by older versions used OpenRGB list positions in device ids ("orgb:9:G502 X PLUS").
+// Move them to the stable ids, matching by device name (highest old position first — the duplicate Logitech
+// entry that older versions also listed always came first, so the real device's settings win).
+function migrateLegacyIds() {
+  let changed = false;
+  // Group by name; keep the old order. If there are more old entries than devices (the old duplicate Logitech
+  // entry), drop the lowest positions — the duplicate was always listed first.
+  const byName = {};
+  for (const d of openrgb.devices) (byName[d.fullName || d.name] ||= []).push(d);
+  for (const [name, devs] of Object.entries(byName)) {
+    const legacy = Object.keys(store.devices)
+      .map((k) => k.match(/^orgb:(\d+):(.*)$/)).filter((m) => m && m[2] === name)
+      .sort((a, b) => Number(a[1]) - Number(b[1]));
+    const usable = legacy.slice(Math.max(0, legacy.length - devs.length));
+    devs.forEach((d, i) => {
+      if (!usable[i] || store.devices[d.id]) return;
+      store.devices[d.id] = store.devices[usable[i][0]];
+      changed = true;
+    });
+    for (const m of legacy) { delete store.devices[m[0]]; changed = true; }
+  }
+  // presets saved as exact snapshots also key by device id
+  for (const p of store.presets || []) {
+    if (!p.devices) continue;
+    for (const d of openrgb.devices) {
+      const k = Object.keys(p.devices).find((key) => /^orgb:\d+:/.test(key) && key.replace(/^orgb:\d+:/, "") === (d.fullName || d.name));
+      if (k && !p.devices[d.id]) { p.devices[d.id] = p.devices[k]; delete p.devices[k]; changed = true; }
+    }
+  }
+  if (changed) save();
+}
+
 async function connectOpenRGB() {
   await openrgb.connect();
+  migrateLegacyIds();
   // Never drive one device through two backends (that's what made the mouse flash): drop HID++ devices
   // OpenRGB already handles. OpenRGB can come up after HID++ at boot, so re-check every time it connects.
   const names = openrgb.devices.map((d) => (d.fullName || d.name).toLowerCase());
