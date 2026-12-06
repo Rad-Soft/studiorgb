@@ -100,16 +100,29 @@ function migrateLegacyIds() {
   if (changed) save();
 }
 
+// Never drive one device through two backends (that's what made the mouse flash). For Logitech devices:
+//  - per-LED HID++ (LIGHTSYNC mice): our HID++ backend wins — OpenRGB's driver doesn't reach them reliably;
+//    the OpenRGB entry is hidden and its saved settings move over.
+//  - single-zone HID++ devices: OpenRGB wins if it has them.
+// OpenRGB can come up after HID++ at boot, so this runs after either one (re)connects.
+function reconcileLogitech() {
+  if (!openrgb || !hidpp) return;
+  const perLed = new Map(hidpp.devices.filter((d) => d.kind === "per-led").map((d) => [d.hidppName.toLowerCase(), d]));
+  openrgb.devices = openrgb.devices.filter((o) => {
+    const h = perLed.get((o.fullName || o.name).toLowerCase());
+    if (!h) return true;
+    if (store.devices[o.id] && !store.devices[h.id]) { store.devices[h.id] = { ...store.devices[o.id] }; save(); }
+    return false;
+  });
+  const names = openrgb.devices.map((d) => (d.fullName || d.name).toLowerCase());
+  hidpp.skipNames = names;
+  hidpp.devices = hidpp.devices.filter((d) => d.kind === "per-led" || !names.includes(d.hidppName.toLowerCase()));
+}
+
 async function connectOpenRGB() {
   await openrgb.connect();
   migrateLegacyIds();
-  // Never drive one device through two backends (that's what made the mouse flash): drop HID++ devices
-  // OpenRGB already handles. OpenRGB can come up after HID++ at boot, so re-check every time it connects.
-  const names = openrgb.devices.map((d) => (d.fullName || d.name).toLowerCase());
-  if (hidpp) {
-    hidpp.skipNames = names;
-    hidpp.devices = hidpp.devices.filter((d) => !names.includes(d.fullName.replace(/^Logitech | \(HID\+\+\)$/g, "").toLowerCase()));
-  }
+  reconcileLogitech();
   push();
 }
 
@@ -161,6 +174,7 @@ app.whenReady().then(async () => {
     await via.connect();
     await connectOpenRGB();
     await hidpp.connect();
+    reconcileLogitech();
     await lconnect.connect();
     return snapshot();
   });
@@ -249,6 +263,7 @@ app.whenReady().then(async () => {
   await via.connect();
   await connectOpenRGB(); // first, so HID++ can skip devices OpenRGB already drives
   await hidpp.connect();
+  reconcileLogitech();
   await lconnect.connect();
   kraken = new KrakenScreen(krakenFace);
   if (store.kraken.enabled) kraken.start().then(push);
@@ -258,6 +273,15 @@ app.whenReady().then(async () => {
     if (openrgb.status !== "connected") connectOpenRGB();
     if (lconnect.status !== "connected") { await lconnect.connect(); if (lconnect.status === "connected") push(); }
   }, 5000);
+  // A wireless Logitech mouse that was asleep during the first scan doesn't show up — rescan once a minute
+  // (a scan briefly blocks, so not more often) until it's found, for up to 30 minutes.
+  let logitechRescans = 0;
+  const rescan = setInterval(async () => {
+    if (hidpp.mouseFound || hidpp.missed === 0 || ++logitechRescans > 30) return clearInterval(rescan);
+    await hidpp.connect();
+    reconcileLogitech();
+    if (hidpp.mouseFound) push();
+  }, 60000);
 });
 
 // ---- tray, start hidden, start at login -------------------------------------------

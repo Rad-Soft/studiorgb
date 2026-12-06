@@ -27,7 +27,7 @@ StudioRGB is a Windows desktop app (Electron + React + [shadcn/ui](https://ui.sh
 | --- | --- | --- |
 | **OpenRGB** (SDK server) | everything [OpenRGB supports](https://openrgb.org/devices.html) | ASUS/MSI/Gigabyte GPUs and boards, Corsair/G.Skill RAM, NZXT RGB & fan controllers, Kraken rings, Lian Li Strimer (wired), Logitech mice |
 | **VIA** (raw HID) | any QMK/VIA keyboard with RGB Matrix or RGB Light | most VIA-enabled mechanical keyboards |
-| **Logitech HID++ 2.0** | lighting devices paired to a Lightspeed/POWERPLAY receiver that OpenRGB doesn't drive | POWERPLAY mousepad logo |
+| **Logitech HID++ 2.0** | devices paired to a Lightspeed/POWERPLAY receiver: LIGHTSYNC mice per-LED (features 0x8071 + 0x8081, preferred over OpenRGB's driver) and single-zone lights (0x8070) | G502 X Plus, POWERPLAY mousepad logo |
 | **Lian Li L-Connect service** | Lian Li wireless devices via the local L-Connect service API | Strimer Plus wireless |
 | **NZXT Kraken LCD** (HID + bulk USB) | Kraken Elite 2023 (`1E71:300C`) and 2024 (`1E71:3012`) 640×640 screens | custom clock face with your logo |
 
